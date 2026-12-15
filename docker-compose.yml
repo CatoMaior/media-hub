@@ -1,0 +1,78 @@
+version: '2.4'
+
+networks:
+  media_internal:
+    driver: bridge
+
+services:
+  rclone:
+    build: ./rclone
+    container_name: media-hub-rclone
+    restart: unless-stopped
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    volumes:
+      # Mount directory (not single file) as rw so rclone can atomically persist refreshed OAuth tokens
+      - ./config:/config/rclone:rw
+      # Mount parent dir as rshared so FUSE sub-mount at /fuse/remote propagates to host & rslave containers
+      - ${REMOTE_FUSE_HOST:-./runtime/fuse}:/fuse:rshared
+      - ${VFS_CACHE_DIR:-./runtime/rclone-cache}:/cache:rw
+    env_file:
+      - .env
+    networks:
+      - media_internal
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  merger:
+    build: ./merger
+    container_name: media-hub-merger
+    restart: unless-stopped
+    depends_on:
+      rclone:
+        condition: service_healthy
+    volumes:
+      - ${LOCAL_MEDIA_DIR}:${LOCAL_MEDIA_DIR}:ro
+      - ${REMOTE_FUSE_HOST}:${REMOTE_FUSE_HOST}:ro,rslave
+      - ${MERGED_DIR:-./runtime/merged}:/data/merged:rw
+      - ./config:/config:ro
+    environment:
+      - MERGER_LOCAL_DIR=${LOCAL_MEDIA_DIR}
+      - MERGER_REMOTE_DIR=${REMOTE_MOUNT_HOST}
+      - MERGER_OUT_DIR=/data/merged
+    env_file:
+      - .env
+    networks:
+      - media_internal
+
+  minidlna:
+    build: ./minidlna
+    container_name: media-hub-minidlna
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      rclone:
+        condition: service_healthy
+      merger:
+        condition: service_started
+    volumes:
+      - ${LOCAL_MEDIA_DIR}:${LOCAL_MEDIA_DIR}:ro
+      - ${REMOTE_FUSE_HOST}:${REMOTE_FUSE_HOST}:ro,rslave
+      - ${MERGED_DIR:-./runtime/merged}:/data/merged:ro
+      - ${MINIDLNA_CACHE_DIR:-./runtime/minidlna-cache}:/var/cache/minidlna:rw
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${MINIDLNA_PORT:-8200}/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s

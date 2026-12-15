@@ -1,0 +1,17 @@
+# Optional extra rules for merger.py
+# Built-in defaults already ignore hidden files/dirs (e.g. .Trash-1000, .DS_Store)
+# and temporary downloads (*.part, *.tmp, *.crdownload, *.!qB).
+#
+# Supported directives:
+#   @ignore <glob_pattern>         (matched against relative path or filename)
+#   @ignore_dir <dir_name>         (skips any directory with this exact name)
+#   <rel_pattern> -> <dest>        (custom override; first match wins)
+#
+# Placeholders for <dest>:
+#   $REL, $FILE, $DIR, $STEM, $EXT, $TITLE, $RES
+#   Shortcut: `-> .` is equivalent to `-> $REL`
+#
+# Examples:
+#   @ignore *.nfo
+#   @ignore_dir Sample
+#   Extra/speciale.mp4 -> Film/Speciale (2024).mp4

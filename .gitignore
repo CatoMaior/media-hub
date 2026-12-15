@@ -1,0 +1,11 @@
+.env
+config/rclone.conf
+config/rules.conf
+runtime/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
