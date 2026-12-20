@@ -72,7 +72,7 @@ mkfifo "$LOG_PIPE"
 monitor_logs < "$LOG_PIPE" &
 MON_PID=$!
 
-echo "[rclone] Mounting ${RCLONE_REMOTE:-cloud-crypt:} at $MOUNT_POINT (cache: $CACHE_DIR, max: ${VFS_CACHE_MAX_SIZE:-30G})..."
+echo "[rclone] Mounting ${RCLONE_REMOTE:-cloud-crypt:} at $MOUNT_POINT (cache: $CACHE_DIR, max: ${VFS_CACHE_MAX_SIZE:-30G}, buf: ${VFS_BUFFER_SIZE:-0}, chunk: ${VFS_READ_CHUNK_SIZE:-16M}->${VFS_READ_CHUNK_SIZE_LIMIT:-64M}, read-ahead: ${VFS_READ_AHEAD:-0})..."
 
 rclone mount "${RCLONE_REMOTE:-cloud-crypt:}" "$MOUNT_POINT" \
     --config "$CONF" \
@@ -81,6 +81,10 @@ rclone mount "${RCLONE_REMOTE:-cloud-crypt:}" "$MOUNT_POINT" \
     --cache-dir "$CACHE_DIR" \
     --vfs-cache-max-size "${VFS_CACHE_MAX_SIZE:-30G}" \
     --vfs-cache-max-age "${VFS_CACHE_MAX_AGE:-24h}" \
+    --buffer-size "${VFS_BUFFER_SIZE:-0}" \
+    --vfs-read-chunk-size "${VFS_READ_CHUNK_SIZE:-16M}" \
+    --vfs-read-chunk-size-limit "${VFS_READ_CHUNK_SIZE_LIMIT:-64M}" \
+    --vfs-read-ahead "${VFS_READ_AHEAD:-0}" \
     --dir-cache-time "${DIR_CACHE_TIME:-1000h}" \
     --poll-interval "${POLL_INTERVAL:-30s}" \
     --rc \

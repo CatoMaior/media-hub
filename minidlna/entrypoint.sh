@@ -5,8 +5,10 @@ DB_DIR="/var/cache/minidlna"
 LOG_DIR="/var/log/minidlna"
 CONF_FILE="/etc/minidlna.conf"
 REBUILD_FLAG="$DB_DIR/.force-rebuild"
+PID_FILE="/run/minidlna/minidlna.pid"
 
-mkdir -p "$DB_DIR" "$LOG_DIR"
+mkdir -p "$DB_DIR" "$LOG_DIR" "$(dirname "$PID_FILE")"
+rm -f "$PID_FILE"
 
 cat > "$CONF_FILE" <<EOF
 media_dir=V,/data/merged
@@ -30,4 +32,4 @@ if [ -f "$REBUILD_FLAG" ]; then
 fi
 
 echo "[minidlna] Starting minidlnad ($SCAN_FLAG) on port ${MINIDLNA_PORT:-8200}..."
-exec minidlnad -d -f "$CONF_FILE" "$SCAN_FLAG"
+exec minidlnad -d -P "$PID_FILE" -f "$CONF_FILE" "$SCAN_FLAG"
